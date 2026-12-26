@@ -1,8 +1,7 @@
 const WECHAT_TRANSCRIPT_NAME = "聊天记录.txt";
 const UNSUPPORTED_MESSAGE = "[不支持的消息]";
 const PREFERRED_MEDIA_DIRECTORY = "聊天记录内的图片、视频和文件/";
-const MEDIA_LINE = /^(?:·\s*)?\[(图片|视频|文件|语音)\]\s+(.+?)\s*$/;
-const BARE_IMAGE_LINE = /^(?:·\s*)?\[图片\]$/;
+const MEDIA_LINE = /^\[(图片|视频|文件|语音)\]\s+(.+?)\s*$/;
 const LINK_LINE = /^(?:\[链接\]|【链接】|<链接>|\[Link\])\s*(?:[:：]\s*)?(.+)$/i;
 const TEXT_URL_PATTERN = /https?:\/\/[^\s<>"'`\u200B-\u200D\uFEFF\u2018-\u201F\u3000-\u303F\uFF00-\uFFEF]+/g;
 const STANDALONE_URL_LINE = /^<?(https?:\/\/[^\s<>"'`\u200B-\u200D\uFEFF]+)>?$/;
@@ -361,12 +360,6 @@ const renderBody = (lines, mediaByName) => {
       }
     }
 
-    if (BARE_IMAGE_LINE.test(trimmed)) {
-      rendered.push({ bareImage: true, raw: trimmed });
-      index += 1;
-      continue;
-    }
-
     const link = parseLink(trimmed, index + 1 < lines.length ? lines[index + 1] : undefined);
     if (link) {
       rendered.push(formatMarkdownLink(link.title, link.url));
@@ -380,7 +373,7 @@ const renderBody = (lines, mediaByName) => {
     index += 1;
   }
 
-  return rendered;
+  return rendered.join("\n\n");
 };
 
 const parseTimeMs = (timeStr) => {
@@ -485,32 +478,14 @@ const renderWeChatChat = (text, archiveName, mediaEntries) => {
     && messages.every((message) => message.body?.join("\n").trim() === UNSUPPORTED_MESSAGE);
   const grouped = groupMessages(messages);
   const dateState = { lastDate: null };
-  const rawSections = grouped.length > 0
+  const sections = grouped.length > 0
     ? grouped.map((message) => {
-      if (message.raw) return { header: null, blocks: renderBody(message.raw, mediaByName) };
-      return {
-        header: formatHeader(message.sender, message.time, dateState),
-        blocks: renderBody(message.body, mediaByName),
-      };
+      if (message.raw) return renderBody(message.raw, mediaByName);
+      const body = renderBody(message.body, mediaByName);
+      const header = formatHeader(message.sender, message.time, dateState);
+      return body ? `${header}\n\n${body}` : header;
     })
-    : [{ header: null, blocks: [renderTextMessage(text.trim())] }];
-  const unusedImages = items.filter((item) => !item.used && isImage(item.filename));
-  const sections = rawSections.map(({ header, blocks }) => {
-    const body = blocks
-      .map((block) => {
-        if (typeof block === "string") return block;
-        const nextImage = unusedImages.shift();
-        if (nextImage) {
-          nextImage.used = true;
-          return mediaMarkdown(nextImage);
-        }
-        return renderTextMessage(block.raw);
-      })
-      .filter(Boolean)
-      .join("\n\n");
-    if (!header) return body;
-    return body ? `${header}\n\n${body}` : header;
-  });
+    : [renderTextMessage(text.trim())];
   const unused = items.filter((item) => !item.used).map((item) => mediaMarkdown(item));
   const markdown = [...sections, ...unused].filter(Boolean).join("\n\n").trim();
   if (!markdown) return null;

@@ -193,22 +193,12 @@ export function createEdgeEverImageExtension(options: {
           }
         };
 
-        let requestId = 0;
-        let renderedSource = "";
-        let selected = false;
-
-        const syncOverlayControls = () => {
-          const showEditorControls = selected && ed.isEditable && getMode() === "editor" && !image.hidden;
-          actionButton.hidden = !showEditorControls;
-          sizeControls.hidden = !showEditorControls;
-        };
-
         const setPhase = (phase: "loading" | "ready" | "failed") => {
           wrapper.classList.toggle("is-loading", phase === "loading");
           wrapper.classList.toggle("is-failed", phase === "failed");
           loading.hidden = phase === "ready";
           image.hidden = phase !== "ready";
-          syncOverlayControls();
+          actionButton.hidden = phase !== "ready";
           if (phase === "failed") {
             loading.replaceChildren();
             const label = document.createElement("span");
@@ -297,6 +287,10 @@ export function createEdgeEverImageExtension(options: {
 
         wrapper.append(loading, image, actionButton, sizeControls);
 
+        let requestId = 0;
+        let renderedSource = "";
+        let selected = false;
+
         const applyMeta = (attrs: Record<string, unknown>) => {
           const alt = String(attrs.alt ?? "");
           image.alt = alt;
@@ -326,7 +320,9 @@ export function createEdgeEverImageExtension(options: {
               if (active !== requestId) return;
               setPhase("ready");
               image.style.cursor = getMode() === "viewer" || !ed.isEditable ? "zoom-in" : "pointer";
-              syncOverlayControls();
+              if (selected && ed.isEditable && getMode() === "editor") {
+                sizeControls.hidden = false;
+              }
             };
             image.onerror = () => {
               if (active !== requestId) return;
@@ -380,16 +376,16 @@ export function createEdgeEverImageExtension(options: {
                 (ed.state.selection as { node?: { attrs?: { width?: unknown } } }).node?.attrs?.width,
               ) ?? parseImageWidth(wrapper.dataset.width) ?? parseImageWidth(currentNode.attrs.width);
             applyFigureWidth(wrapper, selWidth, currentNode.attrs.alignment);
-            // Overlay controls only appear in editor mode while the image is selected.
-            syncOverlayControls();
+            // Width bar only in editor when the image is the active node selection.
             if (ed.isEditable && getMode() === "editor" && !image.hidden) {
+              sizeControls.hidden = false;
               setActiveWidth(selWidth);
             }
           },
           deselectNode: () => {
             selected = false;
             wrapper.classList.remove("is-selected");
-            syncOverlayControls();
+            sizeControls.hidden = true;
           },
           destroy: () => {
             requestId += 1;

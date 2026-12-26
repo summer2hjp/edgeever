@@ -9,11 +9,9 @@ import {
   readDesktopReadingProtectionPreference,
   readEditorOutlineCollapsedPreference,
   readEditorPhonePreviewPreference,
-  readEditorToolbarVisiblePreference,
   writeDesktopReadingProtectionPreference,
   writeEditorOutlineCollapsedPreference,
   writeEditorPhonePreviewPreference,
-  writeEditorToolbarVisiblePreference,
   type DesktopFocusWidth,
 } from "@/lib/app-helpers";
 import {
@@ -65,7 +63,6 @@ export function useEditorPanePreferences({
   const [isMobileEditing, setIsMobileEditing] = useState(false);
   const [desktopReadingProtection, setDesktopReadingProtection] = useState(readDesktopReadingProtectionPreference);
   const [mobileToolbarOpen, setMobileToolbarOpen] = useState(false);
-  const [desktopToolbarVisible, setDesktopToolbarVisible] = useState(readEditorToolbarVisiblePreference);
   const [editorOutlineCollapsed, setEditorOutlineCollapsed] = useState(() =>
     readEditorOutlineCollapsedPreference({ defaultCollapsed: !demoMode }),
   );
@@ -113,14 +110,6 @@ export function useEditorPanePreferences({
     writeEditorPhonePreviewPreference(open);
   }, []);
 
-  const toggleDesktopToolbarVisible = useCallback(() => {
-    setDesktopToolbarVisible((visible) => {
-      const nextVisible = !visible;
-      writeEditorToolbarVisiblePreference(nextVisible);
-      return nextVisible;
-    });
-  }, []);
-
   const toggleEditorOutline = useCallback(() => {
     setEditorOutlineCollapsed((collapsed) => {
       const nextCollapsed = !collapsed;
@@ -157,8 +146,6 @@ export function useEditorPanePreferences({
     setDesktopReadingProtection,
     mobileToolbarOpen,
     setMobileToolbarOpen,
-    desktopToolbarVisible,
-    toggleDesktopToolbarVisible,
     editorOutlineCollapsed,
     phonePreviewOpen,
     notebookOptions,

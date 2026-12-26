@@ -1,4 +1,3 @@
-import { includeShadowCode } from "./shadow-code";
 import { isFeishuDocument } from "./feishu-document-url";
 import { readFeishuDocument } from "./feishu-clip";
 import { selectionTextMarkdown } from "./selection-clip";
@@ -76,12 +75,13 @@ const prepareDocumentForExtraction = () => {
   const clone = candidate
     ? document.implementation.createHTMLDocument(document.title)
     : (document.cloneNode(true) as Document);
-  const copy = candidate ? clone.body.appendChild(clone.importNode(candidate, true)) : clone.body;
-  const serializer = includeShadowCode(candidate ?? document.body, copy);
+  if (candidate) {
+    clone.body.appendChild(candidate.cloneNode(true));
+  }
   clone
     .querySelectorAll("script, style, noscript, template, iframe, object, embed, canvas, svg, video, audio, source, link, meta")
     .forEach((element) => element.remove());
-  return { clone, serializer };
+  return clone;
 };
 
 const textFallback = () => {
@@ -112,9 +112,8 @@ const capturePage = (): CaptureReply => {
   let sourceHtml = selectionHtml;
 
   if (!sourceHtml) {
-    const { clone, serializer } = prepareDocumentForExtraction();
-    article = new Readability(clone, {
-      serializer,
+    const documentClone = prepareDocumentForExtraction();
+    article = new Readability(documentClone, {
       charThreshold: 80,
       keepClasses: false,
     }).parse();

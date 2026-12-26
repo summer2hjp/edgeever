@@ -209,19 +209,10 @@ export const registerResourceRoutes = (
       );
     }
 
-    const declaredFilename = form.get("filename");
-    const declaredMimeType = form.get("mimeType");
-    const filename = typeof declaredFilename === "string" && declaredFilename.trim()
-      ? declaredFilename.trim()
-      : file.name;
-    const rawMimeType = typeof declaredMimeType === "string" && declaredMimeType.trim()
-      ? declaredMimeType.trim()
-      : file.type;
-
     const input = {
       memoId,
-      filename,
-      mimeType: resolveResourceUploadMimeType(filename, rawMimeType),
+      filename: file.name,
+      mimeType: resolveResourceUploadMimeType(file.name, file.type),
       bytes: new Uint8Array(await file.arrayBuffer()),
       actor: getAuditActor(context),
     };
